@@ -36,6 +36,7 @@ export function LoginPage() {
         <button type="button" aria-label="Delete last digit" onClick={()=>setPin(value=>value.slice(0,-1))}><Delete size={21}/></button>
       </div>
       <button type="submit" className="primary-action login-submit" disabled={pin.length!==4}>Sign in</button>
+      <p className="text-center text-xs text-slate-500">Developed by Nexora Digital Solutions</p>
     </form>
   </main>;
 }

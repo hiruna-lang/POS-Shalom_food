@@ -157,6 +157,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
         <p className="text-xs text-slate-500 mt-1">
           {initialTab === 'users' ? 'Manage staff accounts and role access.' : 'Manage terminal preferences, staff and device settings.'}
         </p>
+        {!initialTab && <p className="text-xs text-slate-500 mt-1">POS developed by Nexora Digital Solutions</p>}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -37,7 +37,7 @@ export function receipt(request,kind,width) {
   for(const [label,value] of [['Gross Amount',o.subtotal],['Discount',o.discount],['Tax',o.tax],['Service Charge',o.serviceCharge]])lines.push(label+': '+money(value));
   lines.push(rule(n),'TOTAL Rs. '+money(o.total),rule(n),o.paymentStatus==='paid'?'PAID - '+(o.paymentMethod||'').toUpperCase():'NOT PAID');
   if(o.paymentStatus==='paid')lines.push('Tendered: '+money(o.amountPaid??o.total),'Change: '+money(o.changeDue??0));
-  lines.push(...wrap(g.receiptFooter,n));
+  lines.push(...wrap(g.receiptFooter,n),'',...wrap('Developed by Nexora Digital Solutions',n));
  }
  return lines.filter(l=>l!=='').flatMap(l=>wrap(l.replace(/[\x00-\x08\x0b-\x1f\x7f]/g,''),n)).join('\n');
 }

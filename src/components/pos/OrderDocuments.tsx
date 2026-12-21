@@ -49,7 +49,7 @@ export function CustomerReceipt({order,settings}:{order:Order;settings:AppSettin
    <div><span>Payment Method:</span><strong>{paid?(order.paymentMethod==='qr'?'LANKAQR':order.paymentMethod?.toUpperCase()||'PAID'):'NOT PAID'}</strong></div>
    {paid&&<><div><span>Amount Tendered:</span><strong>{amount(order.amountPaid??order.total)}</strong></div><div><span>Change:</span><strong>{amount(order.changeDue??0)}</strong></div></>}
   </section>
-  <footer className="receipt-footer"><p>{settings.general.receiptFooter||'Thank you! Come again!'}</p><small>Powered by Shalom Food POS</small></footer>
+  <footer className="receipt-footer"><p>{settings.general.receiptFooter||'Thank you! Come again!'}</p><small>Developed by Nexora Digital Solutions</small></footer>
  </article>;
 }
 export function KitchenReceipts({order,settings,reprint=false}:{order:Order;settings:AppSettings;reprint?:boolean}) {

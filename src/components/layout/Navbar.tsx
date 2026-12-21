@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { formatLkr, isPaidSale } from '../../utils/billing';
 import { useMinuteClock } from '../../utils/useMinuteClock';
 import { Bell, ChevronDown, Lock, LogOut, UserRound, Users, Utensils } from 'lucide-react';
 import { usePos } from '../../context/PosContext';
@@ -5,7 +7,12 @@ import { useNavigate } from 'react-router-dom';
 
 export function Navbar() {
   const currentTime = useMinuteClock();
-  const { settings, currentUser, logout, notifications, markNotificationAsRead, clearAllNotifications } = usePos();
+  const { settings, currentUser, logout, notifications, markNotificationAsRead, clearAllNotifications, orders } = usePos();
+  const today=currentTime.toLocaleDateString('sv-SE',{timeZone:'Asia/Colombo'});
+  const sales=useMemo(()=>{
+    const paid=orders.filter(order=>isPaidSale(order)&&new Date(order.createdAt).toLocaleDateString('sv-SE',{timeZone:'Asia/Colombo'})===today);
+    return {amount:paid.reduce((sum,order)=>sum+Math.round(order.total*100),0)/100,count:paid.length};
+  },[orders,today]);
   const navigate = useNavigate();
   const unread = notifications.filter((item) => !item.read).length;
   const signOut = () => {
@@ -19,9 +26,10 @@ export function Navbar() {
         <span><Utensils size={19} /></span>
         <strong>{settings.general.restaurantName} <small>POS</small></strong>
       </div>
+      <div className="register-sales" aria-label="Today's paid sales"><span><b>{formatLkr(sales.amount)}</b><small>Paid sales today</small></span><span><b>{sales.count}</b><small>Paid bills</small></span></div>
       <div className="workspace-terminal">
-        {settings.general.branchName}
-        <time>{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+        <span className="register-date">{currentTime.toLocaleDateString('en-GB',{timeZone:'Asia/Colombo'})}</span>
+        <time>{currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone:'Asia/Colombo' })}</time>
       </div>
       <div className="flex items-center gap-1 sm:gap-3">
         <details className="workspace-popover">

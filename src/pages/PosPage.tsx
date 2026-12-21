@@ -1,3 +1,4 @@
+import { CashierToolbar } from '../components/pos/CashierToolbar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutGrid, Search, ShoppingCart, Utensils, X } from 'lucide-react';
 import { usePos } from '../context/PosContext';
@@ -17,11 +18,27 @@ export function PosPage() {
   const [selection, setSelection] = useState<{ item: MenuItem; line?: CartItem } | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const cartHeading = useRef<HTMLHeadingElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const cartTrigger = useRef<HTMLButtonElement>(null);
   const cartClose = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (cartOpen) cartClose.current?.focus();
   }, [cartOpen]);
+  useEffect(()=>{
+    const shortcut=(event:KeyboardEvent)=>{
+      if(document.querySelector('[role="dialog"]'))return;
+      if(event.key==='F2'||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k')){
+        event.preventDefault();searchInput.current?.focus();searchInput.current?.select();
+      }
+    };
+    window.addEventListener('keydown',shortcut);
+    return()=>window.removeEventListener('keydown',shortcut);
+  },[]);
+  const cartQuantities=useMemo(()=>{
+    const quantities=new Map<string,number>();
+    for(const line of cart)quantities.set(line.menuItem.id,(quantities.get(line.menuItem.id)||0)+line.quantity);
+    return quantities;
+  },[cart]);
   const enabledCategories = useMemo(() => categories.filter(category => category.isEnabled), [categories]);
   const enabledCategoryIds = useMemo(() => new Set(enabledCategories.map(category => category.id)), [enabledCategories]);
   const effectiveCategory = enabledCategories.some((category) => category.id === selectedCategory) ? selectedCategory : 'all';
@@ -29,7 +46,7 @@ export function PosPage() {
   const visible = useMemo(() => menuItems.filter((item) => !item.isHidden &&
     enabledCategoryIds.has(item.categoryId) &&
     (effectiveCategory === 'all' || item.categoryId === effectiveCategory) &&
-    `${item.name} ${item.description}`.toLowerCase().includes(query)), [menuItems, enabledCategoryIds, effectiveCategory, query]);
+    `${item.name} ${item.description} ${item.id}`.toLowerCase().includes(query)), [menuItems, enabledCategoryIds, effectiveCategory, query]);
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
 
   const selectProduct = useCallback((item: MenuItem) => setSelection({item}), []);
@@ -55,6 +72,8 @@ export function PosPage() {
   );
 
   return (
+    <div className="pos-station">
+    <CashierToolbar onNewBill={()=>{setSearchQuery("");setSelectedCategory("all");searchInput.current?.focus()}}/>
     <div className="pos-workspace" data-cart-right={!preferences.cartLeft}>
       {preferences.cartLeft && orderPanel}
       <section className="pos-menu surface" aria-labelledby="pos-menu-heading">
@@ -63,7 +82,7 @@ export function PosPage() {
             <div><h2 id="pos-menu-heading">Menu</h2><p>{visible.length} {visible.length === 1 ? 'item' : 'items'}</p></div>
             <div className="menu-search">
               <Search size={19} />
-              <input type="search" placeholder="Search menu" aria-label="Search menu" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+              <input ref={searchInput} type="search" placeholder="Search menu or item code (F2)" aria-label="Search menu" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
             </div>
           </div>
           <div className="menu-categories" aria-label="Menu categories">
@@ -73,7 +92,7 @@ export function PosPage() {
         </div>
         <div className="menu-scroll">
           {visible.length ? <div className="product-grid">{visible.map((item) => (
-            <FoodCard key={item.id} item={item} onSelect={selectProduct} />
+            <FoodCard key={item.id} item={item} onSelect={selectProduct} quantityInCart={cartQuantities.get(item.id)||0} />
           ))}</div> : <div className="menu-empty"><Utensils size={26} /><strong>No matching items</strong><button type="button" className="secondary-action" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>Reset filters</button></div>}
         </div>
       </section>
@@ -88,6 +107,7 @@ export function PosPage() {
         else add(item, quantity, notes, portion);
         setSelection(null);
       }} />}
+    </div>
     </div>
   );
 }

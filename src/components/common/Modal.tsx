@@ -9,6 +9,8 @@ interface ModalProps {
   subtitle?: string;
   children: React.ReactNode;
   compact?: boolean;
+  className?: string;
+  footer?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 }
 
@@ -20,6 +22,8 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = 'lg',
   compact = false,
+  className = '',
+  footer,
 }) => {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -82,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className={`modal-surface ${compact ? 'item-modal' : ''} relative transform overflow-hidden rounded-2xl bg-white text-left   sm:my-8 w-full ${maxWidthClass} border border-slate-200    `}
+          className={`modal-surface ${compact ? 'item-modal' : ''} relative transform overflow-hidden rounded-2xl bg-white text-left   sm:my-8 w-full ${maxWidthClass} ${className} border border-slate-200    `}
         >
           {/* Header */}
           <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -102,6 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Body */}
           <div className={compact ? "item-modal-body" : "p-6 max-h-[calc(85vh-8rem)] overflow-y-auto"}>{children}</div>
+          {footer && <div className="modal-footer">{footer}</div>}
         </div>
       </div>
     </div>, document.body,

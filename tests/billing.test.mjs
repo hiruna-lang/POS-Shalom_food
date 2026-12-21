@@ -81,3 +81,27 @@ test('order token and Sri Lanka receipt time remain deterministic',()=>{
  assert.equal(orderToken('CUSTOM-ID'),'CUSTOM-ID');
  assert.ok(receiptTime('2026-11-23T10:30:00Z').includes('16:00:00'));
 });
+
+const calculatorModule = await import(toDataUrl(transpile(await readFile(new URL('../src/utils/calculator.ts',import.meta.url),'utf8'))));
+const calculateKeys = keys => keys.reduce(calculatorModule.calculatorKey,{...calculatorModule.emptyCalculator});
+test('keypad arithmetic handles decimals, chained operations and repeated equals',()=>{
+ assert.equal(calculateKeys(['0','.','1','+','0','.','2','=']).display,'0.3');
+ assert.equal(calculateKeys(['2','+','3','\u00d7','4','=']).display,'20');
+ assert.equal(calculateKeys(['5','+','2','=','=']).display,'9');
+ assert.equal(calculateKeys(['8','\u00f7','2','=']).display,'4');
+});
+test('keypad percentages and sign follow ordinary calculator behavior',()=>{
+ assert.equal(calculateKeys(['2','0','0','+','1','0','%','=']).display,'220');
+ assert.equal(calculateKeys(['2','0','0','-','1','0','%','=']).display,'180');
+ assert.equal(calculateKeys(['5','0','%']).display,'0.5');
+ assert.equal(calculateKeys(['5','\u00b1','+','2','=']).display,'-3');
+});
+test('keypad replaces operators, starts new entries after results and recovers from errors',()=>{
+ assert.equal(calculateKeys(['9','+','\u00d7','2','=']).display,'18');
+ assert.equal(calculateKeys(['9','\u00f7','0','=']).error,'Cannot divide by zero');
+ assert.equal(calculateKeys(['9','\u00f7','0','=','3','+','2','=']).display,'5');
+ assert.equal(calculateKeys(['5','+','2','=','4']).display,'4');
+ assert.equal(calculateKeys(['1','2','Backspace']).display,'1');
+ assert.equal(calculateKeys(['1','.','.','2']).display,'1.2');
+ assert.equal(calculateKeys(['9','+','4','C']).display,'0');
+});

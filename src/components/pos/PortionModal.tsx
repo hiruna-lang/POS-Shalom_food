@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { CartItem, MenuItem } from '../../types/pos';
 import { getPortions } from '../../utils/portions';
@@ -11,6 +11,7 @@ export function PortionModal({ item, line, onClose, onConfirm }: {
   onClose: () => void;
   onConfirm: (quantity: number, notes: string, portion: string) => void;
 }) {
+  const submitted = useRef(false);
   const portions = getPortions(item);
   const [portion, setPortion] = useState(() => portions.find((option) =>
     option.name.toLowerCase() === line?.portion?.trim().toLowerCase()));
@@ -22,12 +23,12 @@ export function PortionModal({ item, line, onClose, onConfirm }: {
     <Modal isOpen onClose={onClose} title={item.name} maxWidth="md" compact>
       <form className="portion-form" onSubmit={(event) => {
         event.preventDefault();
-        if (saving || !item.isAvailable || !portion) return;
+        if (submitted.current || saving || !item.isAvailable || !portion) return;
+        submitted.current = true;
         setSaving(true);
         onConfirm(quantity, notes, portion.name);
       }}>
         <div className="portion-form-content">
-        {item.image && <img src={item.image} alt="" className="portion-preview w-full rounded-xl bg-slate-100 object-cover" />}
         <fieldset>
           <legend className="mb-2 text-sm font-bold">Portion size</legend>
           <div className="grid grid-cols-3 gap-2">

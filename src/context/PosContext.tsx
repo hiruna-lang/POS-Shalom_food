@@ -1,6 +1,6 @@
 import { getPortions } from '../utils/portions';
 import { calculateBill } from '../utils/billing';
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import {
   Category,
   MenuItem,
@@ -10,8 +10,6 @@ import {
   OrderType,
   OrderStatus,
   PaymentMethod,
-  InventoryItem,
-  StockTransaction,
   User,
   AppSettings,
   GeneralSettings,
@@ -29,8 +27,6 @@ import {
   INITIAL_MENU_ITEMS,
   INITIAL_TABLES,
   INITIAL_ORDERS,
-  INITIAL_INVENTORY,
-  INITIAL_STOCK_TRANSACTIONS,
   INITIAL_USERS,
   INITIAL_SETTINGS,
   INITIAL_NOTIFICATIONS,
@@ -112,16 +108,6 @@ interface PosContextType {
   tables: Table[];
   updateTableStatus: (tableId: string, status: 'available' | 'occupied' | 'reserved', orderId?: string, customer?: string) => void;
 
-  // Inventory
-  inventory: InventoryItem[];
-  stockTransactions: StockTransaction[];
-  addInventoryItem: (item: Omit<InventoryItem, 'id' | 'lastRestocked'>) => void;
-  updateInventoryItem: (item: InventoryItem) => void;
-  deleteInventoryItem: (itemId: string) => void;
-  stockIn: (itemId: string, qty: number, reason: string, refNo?: string) => void;
-  stockOut: (itemId: string, qty: number, reason: string) => void;
-  adjustStock: (itemId: string, newStock: number, reason: string) => void;
-
   // Settings
   settings: AppSettings;
   updateGeneralSettings: (data: Partial<GeneralSettings>) => void;
@@ -139,7 +125,6 @@ interface PosContextType {
   addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => void;
   markNotificationAsRead: (id: string) => void;
   clearAllNotifications: () => void;
-  currentTime: Date;
 }
 
 const PosContext = createContext<PosContextType | undefined>(undefined);
@@ -177,13 +162,6 @@ function useTerminalState<T>(key: string, fallback: T) {
 }
 
 export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Clock state
-  const [currentTime, setCurrentTime] = useState<Date>(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Users state
   const [users, setUsers] = useTerminalState<User[]>('staff', INITIAL_USERS);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -211,17 +189,14 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Read the draft once so its table, pricing mode and cart are restored together.
   const [draft] = useState(() => readTerminalState<Omit<HeldOrder, 'id' | 'label' | 'timestamp' | 'subtotal'>>('draft', {
     orderType: 'dine_in',
-    table: INITIAL_TABLES[1],
+    table: null,
     customerName: '',
     customerPhone: '',
     deliveryAddress: '',
     orderNotes: '',
     discount: 0,
     discountType: 'percentage',
-    cart: [
-      { menuItem: INITIAL_MENU_ITEMS[0], quantity: 1, notes: 'Less spicy' },
-      { menuItem: INITIAL_MENU_ITEMS[8], quantity: 2 },
-    ],
+    cart: [],
   }));
   const [orderType, setOrderType] = useState(draft.orderType);
   const [selectedTable, setSelectedTable] = useState(draft.table);
@@ -238,10 +213,6 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [orderType, selectedTable, customerName, customerPhone, deliveryAddress, orderNotes, discount, discountType, cart]);
   const [heldOrders, setHeldOrders] = useTerminalState<HeldOrder[]>('held-orders', []);
 
-  // Inventory & transactions
-  const [inventory, setInventory] = useState<InventoryItem[]>(INITIAL_INVENTORY);
-  const [stockTransactions, setStockTransactions] = useState<StockTransaction[]>(INITIAL_STOCK_TRANSACTIONS);
-
   // Settings & Notifications
   const [settings, setSettings] = useTerminalState<AppSettings>('settings', INITIAL_SETTINGS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
@@ -254,7 +225,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       read: false,
     };
-    setNotifications((prev) => [newNotif, ...prev]);
+    setNotifications((prev) => [newNotif, ...prev].slice(0, 50));
   };
 
   const markNotificationAsRead = (id: string) => {
@@ -328,13 +299,17 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setOrderNotes('');
   };
 
-  const { subtotal, discountAmount, taxAmount, serviceChargeAmount, grandTotal } = calculateBill(
+  const { subtotal, discountAmount, taxAmount, serviceChargeAmount, grandTotal } = useMemo(() => calculateBill(
     cart.map((item) => ({ price: item.menuItem.price, quantity: item.quantity })),
     currentUser.role === 'cashier' ? 0 : discount,
     discountType,
     settings.general.taxRate,
     orderType === 'dine_in' ? settings.general.serviceChargeRate : 0,
-  );
+  ), [cart, currentUser.role, discount, discountType, settings.general.taxRate, settings.general.serviceChargeRate, orderType]);
+
+  const committedDraft = useRef<{ cart: CartItem[]; order: Order } | null>(null);
+  const paidInThisSession = useRef(new Set<string>());
+  const heldDraft = useRef<CartItem[] | null>(null);
 
   // Order creation
   const createOrder = (
@@ -342,7 +317,12 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     amountPaid?: number,
     sendToKitchen = true
   ): Order => {
-    const orderNum = `ORD-${1000 + orders.length + 1}`;
+    if (committedDraft.current?.cart === cart) return committedDraft.current.order;
+    if (!cart.length) throw new Error('Add food items before confirming an order.');
+    if (pendingPaymentOrder) throw new Error('Settle the pending order before confirming another.');
+    if (paymentMethod && (!Number.isFinite(amountPaid ?? grandTotal) || (amountPaid ?? grandTotal) < grandTotal)) throw new Error('The received amount is below the bill total.');
+    const sequence = orders.reduce((max, order) => Math.max(max, Number(order.orderNumber.match(/(\d+)$/)?.[1]) || 1000), 1000) + 1;
+    const orderNum = 'ORD-' + sequence;
     const now = new Date().toISOString();
 
     const changeDue = amountPaid && amountPaid >= grandTotal ? (Math.round(amountPaid * 100) - Math.round(grandTotal * 100)) / 100 : 0;
@@ -351,7 +331,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let hasKitchen1 = false;
     let hasKitchen2 = false;
     cart.forEach((c) => {
-      const routing = settings.kitchenRouting[c.menuItem.categoryId] || c.menuItem.kitchen;
+      const routing = settings.kitchenRouting[c.menuItem.categoryId] || categories.find(category => category.id === c.menuItem.categoryId)?.kitchenDefault || c.menuItem.kitchen;
       if (routing === 'kitchen_1') hasKitchen1 = true;
       if (routing === 'kitchen_2') hasKitchen2 = true;
     });
@@ -365,7 +345,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customerName: customerName || (orderType === 'dine_in' ? (selectedTable ? `Table ${selectedTable.number}` : 'Guest') : 'Counter Guest'),
       customerPhone: customerPhone || undefined,
       deliveryAddress: orderType === 'delivery' ? deliveryAddress : undefined,
-      items: cart.map((line) => ({ ...line, kitchenTarget: settings.kitchenRouting[line.menuItem.categoryId] || line.menuItem.kitchen })),
+      items: cart.map((line) => ({ ...line, kitchenTarget: settings.kitchenRouting[line.menuItem.categoryId] || categories.find(category => category.id === line.menuItem.categoryId)?.kitchenDefault || line.menuItem.kitchen })),
       subtotal,
       discount: discountAmount,
       discountType,
@@ -388,6 +368,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes: orderNotes || undefined,
     };
 
+    committedDraft.current = { cart, order: newOrder };
     setOrders((prev) => [newOrder, ...prev]);
     if (!paymentMethod && sendToKitchen) {
       setPendingPaymentOrder(newOrder);
@@ -416,7 +397,8 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const completePendingPayment = (method: PaymentMethod, amountPaid: number) => {
-    if (!pendingPaymentOrder) return null;
+    if (!pendingPaymentOrder || paidInThisSession.current.has(pendingPaymentOrder.id)) return null;
+    if (!Number.isFinite(amountPaid) || amountPaid < pendingPaymentOrder.total) return null;
 
     const changeDue = amountPaid >= pendingPaymentOrder.total
       ? (Math.round(amountPaid * 100) - Math.round(pendingPaymentOrder.total * 100)) / 100
@@ -431,6 +413,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       changeDue,
     };
 
+    paidInThisSession.current.add(updatedOrder.id);
     setOrders((prev) => prev.map((order) => (order.id === updatedOrder.id ? updatedOrder : order)));
     setPendingPaymentOrder(null);
     addNotification({
@@ -544,7 +527,8 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Held Orders management
   const holdCurrentOrder = (label?: string) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || heldDraft.current === cart) return;
+    heldDraft.current = cart;
     const defaultLabel =
       orderType === 'dine_in' && selectedTable
         ? `Table ${selectedTable.number}`
@@ -721,135 +705,6 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  // Inventory CRUD & Stock movements
-  const addInventoryItem = (item: Omit<InventoryItem, 'id' | 'lastRestocked'>) => {
-    const newItem: InventoryItem = {
-      ...item,
-      id: `inv-${Date.now()}`,
-      lastRestocked: new Date().toISOString().split('T')[0],
-    };
-    setInventory((prev) => [newItem, ...prev]);
-    addNotification({
-      title: 'Inventory Item Added',
-      message: `${newItem.name} added to stock tracking.`,
-      type: 'success',
-    });
-  };
-
-  const updateInventoryItem = (item: InventoryItem) => {
-    setInventory((prev) => prev.map((i) => (i.id === item.id ? item : i)));
-    addNotification({
-      title: 'Inventory Updated',
-      message: `${item.name} details saved.`,
-      type: 'success',
-    });
-  };
-
-  const deleteInventoryItem = (itemId: string) => {
-    const target = inventory.find((i) => i.id === itemId);
-    setInventory((prev) => prev.filter((i) => i.id !== itemId));
-    addNotification({
-      title: 'Item Deleted',
-      message: `${target?.name || 'Item'} removed from inventory.`,
-      type: 'warning',
-    });
-  };
-
-  const stockIn = (itemId: string, qty: number, reason: string, refNo?: string) => {
-    setInventory((prev) =>
-      prev.map((item) => {
-        if (item.id === itemId) {
-          const newQty = item.currentStock + qty;
-          const tx: StockTransaction = {
-            id: `stk-${Date.now()}`,
-            itemId: item.id,
-            itemName: item.name,
-            type: 'stock_in',
-            quantity: qty,
-            previousStock: item.currentStock,
-            newStock: newQty,
-            reason,
-            referenceNumber: refNo || `GRN-${Date.now().toString().slice(-4)}`,
-            date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-            performedBy: currentUser.name,
-          };
-          setStockTransactions((txs) => [tx, ...txs]);
-          return {
-            ...item,
-            currentStock: newQty,
-            lastRestocked: new Date().toISOString().split('T')[0],
-          };
-        }
-        return item;
-      })
-    );
-    addNotification({
-      title: 'Stock Added (Stock In)',
-      message: `Added +${qty} to inventory.`,
-      type: 'success',
-    });
-  };
-
-  const stockOut = (itemId: string, qty: number, reason: string) => {
-    setInventory((prev) =>
-      prev.map((item) => {
-        if (item.id === itemId) {
-          const newQty = Math.max(0, item.currentStock - qty);
-          const tx: StockTransaction = {
-            id: `stk-${Date.now()}`,
-            itemId: item.id,
-            itemName: item.name,
-            type: 'stock_out',
-            quantity: qty,
-            previousStock: item.currentStock,
-            newStock: newQty,
-            reason,
-            date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-            performedBy: currentUser.name,
-          };
-          setStockTransactions((txs) => [tx, ...txs]);
-          return { ...item, currentStock: newQty };
-        }
-        return item;
-      })
-    );
-    addNotification({
-      title: 'Stock Deducted (Stock Out)',
-      message: `Deducted -${qty} from inventory.`,
-      type: 'info',
-    });
-  };
-
-  const adjustStock = (itemId: string, newStock: number, reason: string) => {
-    setInventory((prev) =>
-      prev.map((item) => {
-        if (item.id === itemId) {
-          const diff = newStock - item.currentStock;
-          const tx: StockTransaction = {
-            id: `stk-${Date.now()}`,
-            itemId: item.id,
-            itemName: item.name,
-            type: 'adjustment',
-            quantity: Math.abs(diff),
-            previousStock: item.currentStock,
-            newStock,
-            reason: `Audit Adjustment: ${reason}`,
-            date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-            performedBy: currentUser.name,
-          };
-          setStockTransactions((txs) => [tx, ...txs]);
-          return { ...item, currentStock: newStock };
-        }
-        return item;
-      })
-    );
-    addNotification({
-      title: 'Stock Adjusted',
-      message: `Stock level manually adjusted to ${newStock}.`,
-      type: 'info',
-    });
-  };
-
   // Users CRUD
   const addUser = (userData: Omit<User, 'id'>) => {
     const newUser: User = {
@@ -1003,7 +858,6 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       restaurant: settings.general.restaurantName,
       categories,
       menuItems,
-      inventory,
       orders,
       users,
       settings,
@@ -1029,35 +883,18 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     addNotification({
       title: 'Backup Successful',
-      message: 'Complete database snapshot exported to JSON.',
+      message: 'Local POS data exported to JSON.',
       type: 'success',
     });
   };
 
   const testPrinter = async (printerName: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        addNotification({
-          title: 'Printer Test Successful',
-          message: `Test ticket simulated for ${printerName}. No physical printer connection was attempted.`,
-          type: 'success',
-        });
-        resolve(true);
-      }, 700);
-    });
+    addNotification({title:'Printer connection unavailable',message:printerName + ': use the browser print dialog. No local printer adapter is connected.',type:'warning'});
+    return false;
   };
-
   const testCashDrawer = async (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        addNotification({
-          title: 'Cash drawer simulated',
-          message: `Frontend drawer pulse simulated via ${settings.cashDrawer.connectedPrinter}.`,
-          type: 'info',
-        });
-        resolve(true);
-      }, 500);
-    });
+    addNotification({title:'Cash drawer unavailable',message:'No physical cash-drawer adapter is connected.',type:'warning'});
+    return false;
   };
 
   return (
@@ -1124,14 +961,6 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteHeldOrder,
         tables,
         updateTableStatus,
-        inventory,
-        stockTransactions,
-        addInventoryItem,
-        updateInventoryItem,
-        deleteInventoryItem,
-        stockIn,
-        stockOut,
-        adjustStock,
         settings,
         updateGeneralSettings,
         updatePrinterConfig,
@@ -1146,7 +975,6 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addNotification,
         markNotificationAsRead,
         clearAllNotifications,
-        currentTime,
       }}
     >
       {children}

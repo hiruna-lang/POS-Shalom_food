@@ -4,14 +4,14 @@
 
 Shalom Food POS is a browser-based restaurant point-of-sale system built for cashier, kitchen, order, menu, reporting, staff, and system-management workflows.
 
-The application is currently a front-end POS prototype. It starts with sample data and keeps changes in React application state while the page is running. The project does not currently show a separate backend API or database service.
+The application is a frontend POS with localStorage persistence for menu, orders, staff, settings, held bills, and the current draft. It has no separate backend API or database service. New terminals start with an empty cart.
 
 The current dashboard has been customized for the client:
 
 - The **Dining Tables** dashboard button was removed.
-- Table selection was removed from the POS cart.
+- Optional table selection is available for dine-in orders.
 - The **Inventory / Stock** dashboard button was removed.
-- The Inventory page source is retained for compatibility, but its route and navigation entry are removed from the active application.
+- The unused Inventory page, stock demo data, provider operations and types were removed.
 - The **Dine-in** order type remains available, but orders no longer require a table selection in the visible POS interface.
 
 ## 2. Languages and Technologies
@@ -377,3 +377,44 @@ The production build currently completes successfully.
 - Add durable shift closing and end-of-day settlement storage.
 - Add automated unit and browser tests for billing, mixed-kitchen KOT routing, payments, and report calculations.
 
+
+
+## Cashier performance and simplification
+
+The register uses simple product buttons with static, lazily loaded menu photos, clear prices, standard system fonts and immediate feedback. Decorative transitions, Web Animations, image-flight effects, sound synthesis, background blur, downloaded fonts and the decorative login layout were removed. Management screens load on demand; cashier photos load lazily and decode asynchronously, with reserved image space to prevent layout shifts.
+
+The former shared one-second clock no longer rerenders the complete POS. Only screens displaying time update at minute boundaries, and timers pause while the tab is hidden. Menu buttons are memoized; menu filtering and bill calculations reuse results when their inputs have not changed. Notifications retain the most recent 50 entries, not an unbounded history.
+
+Repeated submissions of the same cart return the already-created order. Pending-payment settlement is guarded against duplicate calls and insufficient amounts. Hold and recall, quantities, portions, instructions, kitchen routing and receipt totals are covered by tests using the actual React POS provider. Existing saved business data is retained.
+
+Removed unreferenced files: InventoryPage.tsx, sound.ts, pos-terminal-showcase.png, pos-login-reference.jpg, pos-left-showcase.jpg. Removed unused production dependencies clsx and tailwind-merge. react-test-renderer is used only for development tests.
+
+Run npm test for billing, receipt and workflow checks, and npm run build for TypeScript and production compilation. These checks verify the covered logic; sustained load and physical hardware still require acceptance testing on the target terminal.
+
+
+## Automatic three-printer routing
+
+The local Windows print service is in print-service/. npm run dev starts both Vite and the service; npm run dev:print starts only the service. It listens on 127.0.0.1:3010. Optional PRINT_PORT and PRINT_DATA_DIR environment variables change its port and state directory. If changing the port, set VITE_PRINT_SERVICE_URL in the frontend .env to match.
+
+Under Settings ? Printers, detect installed Windows queues and assign Customer, Kitchen 1 (Kottu/Rice), and Kitchen 2 (Hoppers/String Hoppers/Rolls). Select A4 for office-printer testing or 80 mm for the quoted thermal hardware. Windows driver mode works through installed drivers; raw mode requires documented ESC/POS compatibility, and cutters must be enabled only on compatible models.
+
+Under Kitchen Routing, assign each food category to the correct station. Item routes are captured when an order is saved, so later category changes do not redirect an existing order.
+
+Confirm & Print saves an unpaid order and submits one combined customer receipt plus tickets only for kitchens containing items. Pay Now on a new bill submits the paid receipt and kitchen tickets. Paying an already-sent pending order submits only an updated paid customer receipt. Explicit extra copies and failed/uncertain retries require duplicate-risk acknowledgment.
+
+Examples:
+- One Kottu: customer bill + Kitchen 1 KOT; no Kitchen 2 job.
+- Five Hoppers: customer bill + Kitchen 2 KOT; no Kitchen 1 job.
+- One Kottu + five Hoppers: combined bill + Kitchen 1 ticket containing Kottu only + Kitchen 2 ticket containing Hoppers only.
+
+The service uses atomic JSON state under %LOCALAPPDATA%/ShalomFoodPOS/printing, a serialized write queue, a single-instance lock and stable print request keys. Queued jobs have not been attempted; submitted means Windows accepted the request, not proof of actual paper. Known preflight failures are failed. Interrupted or ambiguous submissions are uncertain and never automatically resubmitted. Inspect/cancel stale Windows queue entries and check paper before an acknowledged retry. USB disconnects may remain queued in Windows without an immediate error.
+
+A frontend outbox saves the exact print request before sending. If the service is unavailable or the response is lost, recover the saved request from the cashier message or Printer Settings. Recovery uses the same order and print key. It does not create another order or repeat already attempted jobs.
+
+The service dispatches different printers concurrently and serializes work targeting the same queue. Logical Kitchen 1 and Kitchen 2 remain separate even if temporarily assigned to one shared test printer. A missing destination records a failed job instead of silently routing elsewhere.
+
+Physical printers are never exposed to the LAN or internet by this service. Only approved localhost browser origins are allowed. A future HTTPS cloud deployment needs a secured, paired local bridge and browser local-network permission handling; this local-development integration alone is not a production cloud agent. Keep device IPs local, prefer wired LAN and reserve printer addresses in the restaurant router. Confirm the supplied printer model/driver/protocol and cash-drawer kick interface with the supplier.
+
+Operator acceptance: print each test ticket independently; then verify the three examples above on actual paper; restart to confirm settings/history persist; disconnect a printer and inspect Windows queue; restore it and retry eligible failed jobs without creating another order. No physical printer output was generated by the automated tests.
+
+The automatic Windows output currently uses native monospaced receipt formatting with bold headings, amounts and instructions. The decorative on-screen/PDF preview remains available through Browser / PDF; its logo/artwork is not rasterized into native print jobs.

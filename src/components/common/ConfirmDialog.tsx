@@ -44,7 +44,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-3 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors"
+            className="flex-1 px-4 py-3 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 "
           >
             {cancelText}
           </button>
@@ -54,7 +54,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               onConfirm();
               onClose();
             }}
-            className={`flex-1 px-4 py-3 rounded-xl text-sm font-semibold shadow-md transition-colors ${buttonStyle}`}
+            className={`flex-1 px-4 py-3 rounded-xl text-sm font-semibold   ${buttonStyle}`}
           >
             {confirmText}
           </button>

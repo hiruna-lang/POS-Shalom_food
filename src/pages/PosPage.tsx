@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutGrid, Search, ShoppingCart, Utensils, X } from 'lucide-react';
 import { usePos } from '../context/PosContext';
 import { FoodCard } from '../components/pos/FoodCard';
@@ -14,7 +14,7 @@ export function PosPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
-  const [selection, setSelection] = useState<{ item: MenuItem; line?: CartItem; image?: HTMLImageElement | null } | null>(null);
+  const [selection, setSelection] = useState<{ item: MenuItem; line?: CartItem } | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const cartHeading = useRef<HTMLHeadingElement>(null);
   const cartTrigger = useRef<HTMLButtonElement>(null);
@@ -22,35 +22,21 @@ export function PosPage() {
   useEffect(() => {
     if (cartOpen) cartClose.current?.focus();
   }, [cartOpen]);
-  const enabledCategories = categories.filter((category) => category.isEnabled);
+  const enabledCategories = useMemo(() => categories.filter(category => category.isEnabled), [categories]);
+  const enabledCategoryIds = useMemo(() => new Set(enabledCategories.map(category => category.id)), [enabledCategories]);
   const effectiveCategory = enabledCategories.some((category) => category.id === selectedCategory) ? selectedCategory : 'all';
   const query = searchQuery.trim().toLowerCase();
-  const visible = menuItems.filter((item) => !item.isHidden &&
-    enabledCategories.some((category) => category.id === item.categoryId) &&
+  const visible = useMemo(() => menuItems.filter((item) => !item.isHidden &&
+    enabledCategoryIds.has(item.categoryId) &&
     (effectiveCategory === 'all' || item.categoryId === effectiveCategory) &&
-    `${item.name} ${item.description}`.toLowerCase().includes(query));
+    `${item.name} ${item.description}`.toLowerCase().includes(query)), [menuItems, enabledCategoryIds, effectiveCategory, query]);
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
 
-  function add(item: MenuItem, image: HTMLImageElement | null | undefined, quantity: number, notes: string, portion: string) {
+  const selectProduct = useCallback((item: MenuItem) => setSelection({item}), []);
+
+  function add(item: MenuItem, quantity: number, notes: string, portion: string) {
     addToCart(item, quantity, notes, portion);
-    setAnnouncement(`Added ${quantity} ${item.name}`);
-    if (!preferences.animations || preferences.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const target = [cartHeading.current, cartTrigger.current].find((element) => element?.getClientRects().length);
-    target?.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 350 });
-    if (!image?.complete || !image.naturalWidth || !target) return;
-    const from = image.getBoundingClientRect();
-    const to = target.getBoundingClientRect();
-    const thumbnail = document.createElement('img');
-    thumbnail.src = image.currentSrc;
-    thumbnail.className = 'cart-flight';
-    thumbnail.style.left = `${from.left + from.width / 2 - 27}px`;
-    thumbnail.style.top = `${from.top + from.height / 2 - 27}px`;
-    document.body.append(thumbnail);
-    const animation = thumbnail.animate([
-      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-      { transform: `translate(${to.left + 16 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(.35)`, opacity: 0 },
-    ], { duration: 360, easing: 'cubic-bezier(.2,.65,.3,1)' });
-    animation.onfinish = animation.oncancel = () => thumbnail.remove();
+    setAnnouncement('Added ' + quantity + ' ' + item.name);
   }
 
   const orderPanel = (
@@ -87,7 +73,7 @@ export function PosPage() {
         </div>
         <div className="menu-scroll">
           {visible.length ? <div className="product-grid">{visible.map((item) => (
-            <FoodCard key={item.id} item={item} onSelect={(product, image) => setSelection({ item: product, image })} />
+            <FoodCard key={item.id} item={item} onSelect={selectProduct} />
           ))}</div> : <div className="menu-empty"><Utensils size={26} /><strong>No matching items</strong><button type="button" className="secondary-action" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>Reset filters</button></div>}
         </div>
       </section>
@@ -97,9 +83,9 @@ export function PosPage() {
       </button>
       <p className="sr-only" role="status">{announcement}</p>
       {selection && <PortionModal item={selection.item} line={selection.line} onClose={() => setSelection(null)} onConfirm={(quantity, notes, portion) => {
-        const { item, line, image } = selection;
+        const { item, line } = selection;
         if (line) replaceCartLine(line.lineId ?? line.menuItem.id, item, quantity, notes, portion);
-        else add(item, image, quantity, notes, portion);
+        else add(item, quantity, notes, portion);
         setSelection(null);
       }} />}
     </div>

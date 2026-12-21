@@ -1,9 +1,11 @@
+import { useMinuteClock } from '../../utils/useMinuteClock';
 import { Bell, ChevronDown, Lock, LogOut, UserRound, Users, Utensils } from 'lucide-react';
 import { usePos } from '../../context/PosContext';
 import { useNavigate } from 'react-router-dom';
 
 export function Navbar() {
-  const { settings, currentUser, logout, notifications, markNotificationAsRead, clearAllNotifications, currentTime } = usePos();
+  const currentTime = useMinuteClock();
+  const { settings, currentUser, logout, notifications, markNotificationAsRead, clearAllNotifications } = usePos();
   const navigate = useNavigate();
   const unread = notifications.filter((item) => !item.read).length;
   const signOut = () => {

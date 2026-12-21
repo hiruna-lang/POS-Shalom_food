@@ -1,10 +1,12 @@
+import { useMinuteClock } from '../utils/useMinuteClock';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChefHat, CircleDollarSign, ClipboardList, ShoppingCart } from 'lucide-react';
 import { usePos } from '../context/PosContext';
 import { formatLkr, isPaidSale } from '../utils/billing';
 
 export function DashboardPage() {
-  const { orders, currentUser, currentTime, settings } = usePos();
+  const currentTime = useMinuteClock();
+  const { orders, currentUser, settings } = usePos();
   const dateKey = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Colombo' });
   const todaysOrders = orders.filter((order) => dateKey(new Date(order.createdAt)) === dateKey(currentTime));
   const sales = todaysOrders.filter(isPaidSale);

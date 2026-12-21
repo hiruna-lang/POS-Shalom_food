@@ -23,16 +23,16 @@ export const ToastContainer: React.FC = () => {
     <div className="fixed top-16 right-20 z-50 flex flex-col space-y-1 pointer-events-none select-none w-[calc(100%-2rem)] max-w-[220px]">
       {activeToasts.map((toast) => {
         const borderClass = {
-          success: 'border-l-4 border-emerald-500 bg-white shadow-xl',
-          warning: 'border-l-4 border-amber-500 bg-white shadow-xl',
-          error: 'border-l-4 border-rose-500 bg-white shadow-xl',
-          info: 'border-l-4 border-blue-500 bg-white shadow-xl',
+          success: 'border-l-4 border-emerald-500 bg-white ',
+          warning: 'border-l-4 border-amber-500 bg-white ',
+          error: 'border-l-4 border-rose-500 bg-white ',
+          info: 'border-l-4 border-blue-500 bg-white ',
         }[toast.type];
 
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start space-x-1.5 p-1.5 rounded-md border border-slate-200 ${borderClass} animate-in fade-in slide-in-from-top-2 duration-200`}
+            className={`pointer-events-auto flex items-start space-x-1.5 p-1.5 rounded-md border border-slate-200 ${borderClass}    `}
           >
             <div className="shrink-0 mt-0.5">
               {toast.type === 'success' && <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />}

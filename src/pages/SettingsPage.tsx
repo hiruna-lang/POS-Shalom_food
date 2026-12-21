@@ -1,3 +1,4 @@
+import { LocalPrinterSettings } from '../components/pos/LocalPrinterSettings';
 import { savePreferences, usePreferences } from '../utils/preferences';
 import React, { useState } from 'react';
 import { usePos } from '../context/PosContext';
@@ -33,11 +34,9 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
   const {
     settings,
     updateGeneralSettings,
-    updatePrinterConfig,
     updateCashDrawerSettings,
     updateKitchenRouting,
     updateNetworkSettings,
-    testPrinter,
     testCashDrawer,
     users,
     addUser,
@@ -53,11 +52,6 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
 
   // General Settings local edit state
   const [generalForm, setGeneralForm] = useState(settings.general);
-
-  // Printer Settings local edit state
-  const [billPrinter, setBillPrinter] = useState(settings.printers.customerBill);
-  const [kitchen1Printer, setKitchen1Printer] = useState(settings.printers.kitchen1);
-  const [kitchen2Printer, setKitchen2Printer] = useState(settings.printers.kitchen2);
 
   const [networkConfig, setNetworkConfig] = useState(settings.network);
 
@@ -134,13 +128,6 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
     updateGeneralSettings(generalForm);
   };
 
-  const handleSavePrinters = (e: React.FormEvent) => {
-    e.preventDefault();
-    updatePrinterConfig('customerBill', billPrinter);
-    updatePrinterConfig('kitchen1', kitchen1Printer);
-    updatePrinterConfig('kitchen2', kitchen2Printer);
-  };
-
   const handleSaveDrawer = (e: React.FormEvent) => {
     e.preventDefault();
     updateCashDrawerSettings(drawerConfig);
@@ -174,7 +161,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Navigation Sidebar Tabs */}
-        <div className="lg:col-span-3 bg-white p-2 rounded-xl border border-slate-200/90 shadow-xs space-y-1">
+        <div className="lg:col-span-3 bg-white p-2 rounded-xl border border-slate-200/90  space-y-1">
           {tabs.filter((tab) => !initialTab || tab.id === initialTab).map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -183,9 +170,9 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-2xl text-xs font-bold text-left transition-all ${
+                className={`w-full flex items-center space-x-3 px-3.5 py-3 rounded-2xl text-xs font-bold text-left  ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                    ? 'bg-blue-600 text-white  '
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
@@ -197,7 +184,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
         </div>
 
         {/* Tab Content Panel */}
-        <div className="lg:col-span-9 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
+        <div className="lg:col-span-9 bg-white rounded-3xl p-6 border border-slate-200/90 ">
           {/* TAB 1: General Settings */}
           {activeTab === 'network' && (
             <form className="max-w-xl space-y-3" onSubmit={(event) => {
@@ -221,8 +208,6 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
               <h3 className="text-lg font-bold">Terminal appearance</h3>
               {([
                 ['cartLeft', 'Place the order panel on the left'],
-                ['animations', 'Animate items added to the cart'],
-                ['reducedMotion', 'Reduce interface motion'],
                 ['compact', 'Use compact display density'],
               ] as const).map(([key, label]) => (
                 <label key={key} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3">
@@ -389,7 +374,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
               <div className="flex justify-end pt-4 border-t border-slate-100">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
+                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
                 >
                   Save General Settings
                 </button>
@@ -410,7 +395,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                 <button
                   type="button"
                   onClick={() => openUserModal()}
-                  className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
+                  className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
                 >
                   <Plus className="w-4 h-4" />
                   <span>New Staff Member</span>
@@ -428,7 +413,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                   return (
                     <div
                       key={u.id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs flex flex-col justify-between"
+                      className="p-4 rounded-2xl border border-slate-200 bg-white  flex flex-col justify-between"
                     >
                       <div className="flex items-start space-x-3">
                         <img
@@ -478,215 +463,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
           )}
 
           {/* TAB 3: Printer Settings (Customer Bill, Kitchen 1 & Kitchen 2) */}
-          {activeTab === 'printers' && (
-            <form onSubmit={handleSavePrinters} className="space-y-6">
-              <div className="border-b border-slate-100 pb-3">
-                <h3 className="font-bold text-base text-slate-900">Thermal Printer Configurations</h3>
-                <p className="text-xs text-slate-400">
-                  Ethernet LAN connection settings for cashier and kitchen production tickets.
-                </p>
-              </div>
-
-              {/* 1. Customer Bill Printer */}
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Printer className="w-5 h-5 text-blue-600" />
-                    <h4 className="font-bold text-sm text-slate-900">Customer Bill Printer</h4>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => testPrinter(billPrinter.name)}
-                    className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>Test Print</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Printer Model / Name
-                    </label>
-                    <input
-                      type="text"
-                      value={billPrinter.name}
-                      onChange={(e) => setBillPrinter({ ...billPrinter, name: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-semibold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      LAN IP Address
-                    </label>
-                    <input
-                      type="text"
-                      value={billPrinter.ipAddress}
-                      onChange={(e) => setBillPrinter({ ...billPrinter, ipAddress: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Port & Paper
-                    </label>
-                    <input
-                      type="number"
-                      value={billPrinter.port}
-                      onChange={(e) =>
-                        setBillPrinter({ ...billPrinter, port: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. Kitchen Printer 1 (Ethernet LAN) */}
-              <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                      <h4 className="font-bold text-sm text-slate-900">
-                        Kitchen Printer 1 (Main Hot Line)
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-amber-800 font-semibold">
-                      Frontend simulation target; no physical printer connection
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => testPrinter(kitchen1Printer.name)}
-                    className="flex items-center space-x-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>Test KOT 1</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Hardware Name
-                    </label>
-                    <input
-                      type="text"
-                      value={kitchen1Printer.name}
-                      onChange={(e) =>
-                        setKitchen1Printer({ ...kitchen1Printer, name: e.target.value })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-semibold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Ethernet LAN IP
-                    </label>
-                    <input
-                      type="text"
-                      value={kitchen1Printer.ipAddress}
-                      onChange={(e) =>
-                        setKitchen1Printer({ ...kitchen1Printer, ipAddress: e.target.value })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono font-bold text-amber-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Port</label>
-                    <input
-                      type="number"
-                      value={kitchen1Printer.port}
-                      onChange={(e) =>
-                        setKitchen1Printer({ ...kitchen1Printer, port: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Kitchen Printer 2 (Ethernet LAN) */}
-              <div className="p-4 rounded-2xl border border-cyan-200 bg-cyan-50/50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse"></span>
-                      <h4 className="font-bold text-sm text-slate-900">
-                        Kitchen Printer 2 (Beverage & Dessert Counter)
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-cyan-800 font-semibold">
-                      Frontend simulation target; no physical printer connection
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => testPrinter(kitchen2Printer.name)}
-                    className="flex items-center space-x-1 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs rounded-xl shadow-xs"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>Test KOT 2</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Hardware Name
-                    </label>
-                    <input
-                      type="text"
-                      value={kitchen2Printer.name}
-                      onChange={(e) =>
-                        setKitchen2Printer({ ...kitchen2Printer, name: e.target.value })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-semibold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Ethernet LAN IP
-                    </label>
-                    <input
-                      type="text"
-                      value={kitchen2Printer.ipAddress}
-                      onChange={(e) =>
-                        setKitchen2Printer({ ...kitchen2Printer, ipAddress: e.target.value })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono font-bold text-cyan-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Port</label>
-                    <input
-                      type="number"
-                      value={kitchen2Printer.port}
-                      onChange={(e) =>
-                        setKitchen2Printer({ ...kitchen2Printer, port: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={!!billPrinter.autoPrint} onChange={(event) => setBillPrinter({ ...billPrinter, autoPrint: event.target.checked })} />
-                Open the browser print dialog after payment
-              </label>
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
-                >
-                  Save All Printer Configurations
-                </button>
-              </div>
-            </form>
-          )}
+          {activeTab === 'printers' && <LocalPrinterSettings />}
 
           {/* TAB 4: Cash Drawer Settings */}
           {activeTab === 'cash_drawer' && (
@@ -728,7 +505,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                 <button
                   type="button"
                   onClick={() => testCashDrawer()}
-                  className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs"
+                  className="flex items-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl "
                 >
                   <Play className="w-4 h-4" />
                   <span>Test Open Cash Drawer (Kick Pulse)</span>
@@ -750,7 +527,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
               <div className="flex justify-end pt-4 border-t border-slate-100">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
+                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
                 >
                   Save Drawer Settings
                 </button>
@@ -766,7 +543,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                   Kitchen Category Routing Matrix
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Direct food categories to Kitchen 1 (Hot/Main) or Kitchen 2 (Beverage/Dessert) Ethernet printers.
+                  Direct food categories to Kitchen 1 (Kottu / Rice) or Kitchen 2 (Hoppers / Rolls) Ethernet printers.
                 </p>
               </div>
 
@@ -792,24 +569,24 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
                         <button
                           type="button"
                           onClick={() => handleRoutingChange(cat.id, 'kitchen_1')}
-                          className={`px-3 py-1.5 transition-colors ${
+                          className={`px-3 py-1.5  ${
                             currentTarget === 'kitchen_1'
                               ? 'bg-amber-600 text-white'
                               : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                           }`}
                         >
-                          Kitchen 1 (Hot)
+                          Kitchen 1 (Kottu / Rice)
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRoutingChange(cat.id, 'kitchen_2')}
-                          className={`px-3 py-1.5 transition-colors ${
+                          className={`px-3 py-1.5  ${
                             currentTarget === 'kitchen_2'
                               ? 'bg-cyan-600 text-white'
                               : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                           }`}
                         >
-                          Kitchen 2 (Bar/Cold)
+                          Kitchen 2 (Hoppers / Rolls)
                         </button>
                       </div>
                     </div>
@@ -902,7 +679,7 @@ export const SettingsPage: React.FC<{ initialTab?: 'users' }> = ({ initialTab })
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
             >
               Save Staff User
             </button>

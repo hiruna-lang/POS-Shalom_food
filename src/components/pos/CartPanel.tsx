@@ -1,3 +1,4 @@
+import { printOrder, recoverPrintRequests } from '../../services/printing';
 import React, { useEffect, useRef, useState } from 'react';
 import { usePos } from '../../context/PosContext';
 import {
@@ -26,10 +27,8 @@ import { KotModal } from './KotModal';
 import { Modal } from '../common/Modal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { TableSelectorModal } from './TableSelectorModal';
-import { usePreferences } from '../../utils/preferences';
 import { formatLkr } from '../../utils/billing';
 import { CartItem, Order } from '../../types/pos';
-import { sound } from '../../utils/sound';
 
 export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEdit }) => {
   const {
@@ -61,12 +60,12 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
     createOrder,
     pendingPaymentOrder,
     settings,
+    addNotification,
     heldOrders,
     holdCurrentOrder,
     recallHeldOrder,
   } = usePos();
 
-  const { animations, reducedMotion } = usePreferences();
   const previousLines = useRef(cart);
   const lineElements = useRef(new Map<string, HTMLElement>());
   useEffect(() => {
@@ -76,15 +75,8 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
     const changed = cart.filter(line => !prior.includes(line));
     const latest = changed[changed.length - 1];
     if (latest) lineElements.current.get(latest.lineId ?? latest.menuItem.id)?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-    if (!animations || reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    cart.forEach((line) => {
-      if (prior.includes(line)) return;
-      lineElements.current.get(line.lineId ?? line.menuItem.id)?.animate(
-        [{ backgroundColor: '#dbeafe' }, { backgroundColor: 'transparent' }],
-        { duration: 350, easing: 'ease-out' },
-      );
-    });
-  }, [cart, animations, reducedMotion]);
+  }, [cart]);
+
 
   // Modals state
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -96,26 +88,42 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
   const [lastReceipt, setLastReceipt] = useState<Order | null>(null);
 
   const [showTables, setShowTables] = useState(false);
+  const [printMessage,setPrintMessage] = useState("");
+  const printing = useRef(false);
+  const [printNeedsRecovery,setPrintNeedsRecovery] = useState(false);
 
   // Discount input toggle
   const [showDiscountInput, setShowDiscountInput] = useState(false);
 
-  // Handle Send to Kitchen (KOT)
+  async function routePrint(order:Order,event:'initial'|'settlement'){
+    printing.current=true;
+    setPrintMessage('Order '+order.orderNumber+' saved. Sending to assigned printers...');
+    try {
+      const {jobs}=await printOrder(order,settings,event);
+      const message=order.orderNumber+': '+jobs.map(j=>j.kind+' '+j.status+(j.error?' - '+j.error:'')).join(' | ')+'. Check paper output; printer history is in Settings.';
+      setPrintMessage(message);
+      setPrintNeedsRecovery(false);
+      addNotification({title:'Print jobs saved',message,type:jobs.some(j=>j.status==='failed')?'warning':'info'});
+    }catch(error){
+      const message=error instanceof Error?error.message:'Printing failed.';
+      setPrintMessage('Order saved. '+message);
+      setPrintNeedsRecovery(true);
+      addNotification({title:'Printing needs attention',message,type:'error'});
+    }finally{printing.current=false;}
+  }
   const handleSendToKitchen = () => {
-    if (cart.length === 0 || pendingPaymentOrder) return;
-    const order = createOrder(undefined, undefined, true);
-    setLastOrder(order);
-    setShowKotModal(true);
+    if(cart.length===0||pendingPaymentOrder||printing.current)return;
+    try{
+      const order=createOrder(undefined,undefined,true);
+      setLastOrder(order);setLastReceipt(order);
+      void routePrint(order,'initial');
+    }catch(error){setPrintMessage(error instanceof Error?error.message:'Order could not be saved.');}
   };
-
-  // Handle Payment completion from modal
-  const handlePaymentSuccess = (order: Order) => {
-    setLastReceipt(order);
+  const handlePaymentSuccess = (order:Order) => {
+    const event=pendingPaymentOrder?'settlement':'initial';
+    setLastReceipt(order);setLastOrder(order);
     setShowPaymentModal(false);
-    setShowReceiptModal(true);
-    if (settings.printers.customerBill.isEnabled && settings.printers.customerBill.autoPrint) {
-      requestAnimationFrame(() => window.print());
-    }
+    void routePrint(order,event);
   };
 
   const paymentTotal = pendingPaymentOrder ? pendingPaymentOrder.total : grandTotal;
@@ -132,9 +140,9 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
           <button
             type="button"
             onClick={() => setOrderType('dine_in')}
-            className={`flex items-center justify-center space-x-1.5 min-h-11 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center space-x-1.5 min-h-11 rounded-lg text-xs font-bold  ${
               orderType === 'dine_in'
-                ? 'bg-blue-600 text-white shadow-sm'
+                ? 'bg-blue-600 text-white '
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -144,9 +152,9 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
           <button
             type="button"
             onClick={() => setOrderType('takeaway')}
-            className={`flex items-center justify-center space-x-1.5 min-h-11 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center space-x-1.5 min-h-11 rounded-lg text-xs font-bold  ${
               orderType === 'takeaway'
-                ? 'bg-blue-600 text-white shadow-sm'
+                ? 'bg-blue-600 text-white '
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -338,12 +346,20 @@ export const CartPanel: React.FC<{ onEdit: (item: CartItem) => void }> = ({ onEd
 
       {/* Compact fixed controls reserve most of the panel for food items. */}
       <div className="cart-actions">
+        {printMessage&&<p role="status" className="mb-2 max-h-20 overflow-auto text-xs text-blue-900 bg-blue-50 border border-blue-200 p-2">{printMessage}</p>}
+        {printNeedsRecovery&&<button className="secondary-action" onClick={async()=>{
+          if(printing.current)return;
+          printing.current=true;
+          try{const count=await recoverPrintRequests();setPrintMessage(count+' saved print requests recovered. Check printer history and paper output.');setPrintNeedsRecovery(false);}
+          catch(error){setPrintMessage(error instanceof Error?error.message:'Print recovery failed.');}
+          finally{printing.current=false;}
+        }}>Recover print request (same order)</button>}
         {pendingPaymentOrder && <div className="cart-pending-note">
           Pending: {pendingPaymentOrder.orderNumber} <strong>{formatLkr(paymentTotal)}</strong>
         </div>}
         <div className="cart-primary-actions">
           <button type="button" className="secondary-action cart-kot-action" disabled={cart.length === 0 || !!pendingPaymentOrder} onClick={handleSendToKitchen}>
-            <ChefHat size={16} /><span>Send KOT</span>
+            <ChefHat size={16} /><span>Confirm &amp; Print</span>
           </button>
           <button type="button" className="secondary-action" disabled={!lastReceipt} onClick={() => setShowReceiptModal(true)}>
             <Printer size={16} /><span>Receipt</span>

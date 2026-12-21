@@ -69,15 +69,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     if (!canConfirm || submitted.current) return;
     submitted.current = true;
     const received = method === 'cash' ? numericTender : totalAmount;
-    const order = pendingOrder
+    let order: Order | null;
+    try {
+    order = pendingOrder
       ? completePendingPayment(method, received)
       : createOrder(method, received, true);
+    } catch (error) {
+      submitted.current = false;
+      addNotification({ title: 'Payment not saved', message: error instanceof Error ? error.message : 'Check the current bill and try again.', type: 'error' });
+      return;
+    }
     if (!order) {
       submitted.current = false;
       return;
     }
     if (method === 'cash' && settings.cashDrawer.autoOpenOnCash) {
-      addNotification({ title: 'Cash drawer simulated', message: 'The browser simulated the configured cash-drawer pulse.', type: 'info' });
+      addNotification({ title: 'Open cash drawer manually', message: 'No physical cash-drawer adapter is connected.', type: 'warning' });
     }
     onPaymentSuccess(order);
   };
@@ -113,9 +120,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 setMethod('cash');
                 setTenderAmount(totalAmount.toFixed(2));
               }}
-              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition-all ${
+              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2  ${
                 method === 'cash'
-                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 shadow-sm'
+                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 '
                   : 'border-slate-200 hover:border-slate-300 text-slate-700'
               }`}
             >
@@ -133,9 +140,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 setExternalPaymentVerified(false);
                 setTenderAmount(totalAmount.toString());
               }}
-              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition-all ${
+              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2  ${
                 method === 'card'
-                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 shadow-sm'
+                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 '
                   : 'border-slate-200 hover:border-slate-300 text-slate-700'
               }`}
             >
@@ -153,9 +160,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 setExternalPaymentVerified(false);
                 setTenderAmount(totalAmount.toString());
               }}
-              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition-all ${
+              className={`w-full flex items-center justify-between p-3.5 rounded-xl border-2  ${
                 method === 'qr'
-                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 shadow-sm'
+                  ? 'border-blue-600 bg-blue-50/60 font-bold text-blue-900 '
                   : 'border-slate-200 hover:border-slate-300 text-slate-700'
               }`}
             >
@@ -200,7 +207,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     key={denom}
                     type="button"
                     onClick={() => handleQuickAdd(denom)}
-                    className="py-2 px-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 active:scale-95 transition-transform"
+                    className="py-2 px-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-bold text-slate-800  "
                   >
                     +{denom}
                   </button>
@@ -214,7 +221,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     key={key}
                     type="button"
                     onClick={() => handleNumpad(key)}
-                    className="h-11 bg-white hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 shadow-xs flex items-center justify-center transition-colors"
+                    className="h-11 bg-white hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-xl text-sm font-bold text-slate-800  flex items-center justify-center "
                   >
                     {key === 'backspace' ? <Delete className="w-4 h-4 text-slate-600" /> : key}
                   </button>
@@ -254,9 +261,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       key={c.id}
                       type="button"
                       onClick={() => setCardType(c.id as any)}
-                      className={`py-3 rounded-xl border-2 text-xs font-bold text-center transition-all ${
+                      className={`py-3 rounded-xl border-2 text-xs font-bold text-center  ${
                         cardType === c.id
-                          ? 'border-blue-600 bg-blue-50 text-blue-900 shadow-sm'
+                          ? 'border-blue-600 bg-blue-50 text-blue-900 '
                           : 'border-slate-200 text-slate-600'
                       }`}
                     >
@@ -303,7 +310,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               type="button"
               disabled={!canConfirm}
               onClick={handleComplete}
-              className="w-full flex items-center justify-center space-x-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all disabled:opacity-40 disabled:pointer-events-none"
+              className="w-full flex items-center justify-center space-x-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-sm    disabled:opacity-40 disabled:pointer-events-none"
             >
               <span>Confirm Payment &amp; Preview Receipt</span>
               <ArrowRight className="w-4 h-4" />

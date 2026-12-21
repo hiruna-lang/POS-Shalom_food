@@ -118,34 +118,6 @@ export interface ShiftSession {
   notes?: string;
 }
 
-export interface InventoryItem {
-  id: string;
-  name: string;
-  image: string;
-  category: string;
-  unit: 'kg' | 'g' | 'L' | 'ml' | 'pieces' | 'packs';
-  currentStock: number;
-  minStockLevel: number;
-  purchasePrice: number;
-  supplier: string;
-  expiryDate: string;
-  lastRestocked: string;
-}
-
-export interface StockTransaction {
-  id: string;
-  itemId: string;
-  itemName: string;
-  type: 'stock_in' | 'stock_out' | 'adjustment';
-  quantity: number;
-  previousStock: number;
-  newStock: number;
-  reason: string;
-  referenceNumber?: string;
-  date: string;
-  performedBy: string;
-}
-
 export type UserRole = 'cashier' | 'manager' | 'admin';
 
 export interface User {

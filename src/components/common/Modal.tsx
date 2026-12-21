@@ -71,7 +71,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-950/70  "
         onClick={onClose}
       />
 
@@ -82,7 +82,7 @@ export const Modal: React.FC<ModalProps> = ({
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className={`modal-surface ${compact ? 'item-modal' : ''} relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full ${maxWidthClass} border border-slate-200 animate-in fade-in zoom-in-95 duration-150`}
+          className={`modal-surface ${compact ? 'item-modal' : ''} relative transform overflow-hidden rounded-2xl bg-white text-left   sm:my-8 w-full ${maxWidthClass} border border-slate-200    `}
         >
           {/* Header */}
           <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -94,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
               aria-label="Close dialog"
               type="button"
               onClick={onClose}
-              className="min-h-11 min-w-11 grid place-items-center rounded-lg p-2 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none"
+              className="min-h-11 min-w-11 grid place-items-center rounded-lg p-2 text-slate-400 hover:text-white hover:bg-slate-800  focus:outline-none"
             >
               <X className="w-5 h-5" />
             </button>

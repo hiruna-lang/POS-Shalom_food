@@ -1,3 +1,4 @@
+import { useMinuteClock } from '../utils/useMinuteClock';
 import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePos } from '../context/PosContext';
@@ -25,17 +26,16 @@ import {
 import { ReceiptModal } from '../components/pos/ReceiptModal';
 import { KotModal } from '../components/pos/KotModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
-import { sound } from '../utils/sound';
 
 export const OrdersPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewMode = searchParams.get('view') === 'kds' ? 'kds' : 'table';
 
+  const currentTime = useMinuteClock();
   const {
     orders,
     updateOrderStatus,
     advanceKitchenStation,
-    currentTime,
     currentUser,
     cancelOrder,
     settings,
@@ -112,14 +112,13 @@ export const OrdersPage: React.FC = () => {
 
         <div className="flex items-center space-x-2">
           {/* View mode toggle */}
-          <div className="flex rounded-xl border border-slate-300 bg-white p-1 text-xs font-bold shadow-xs">
+          <div className="flex rounded-xl border border-slate-300 bg-white p-1 text-xs font-bold ">
             <button
               type="button"
               onClick={() => {
-                sound.playTap();
                 setSearchParams({});
               }}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg  ${
                 viewMode === 'table' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -129,10 +128,9 @@ export const OrdersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                sound.playTap();
                 setSearchParams({ view: 'kds' });
               }}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg  ${
                 viewMode === 'kds' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -155,8 +153,8 @@ export const OrdersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setKdsFilter('all')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                kdsFilter === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-xl text-xs font-bold  ${
+                kdsFilter === 'all' ? 'bg-blue-600 text-white ' : 'text-slate-400 hover:text-white'
               }`}
             >
               All Kitchen Lines
@@ -164,8 +162,8 @@ export const OrdersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setKdsFilter('kitchen_1')}
-              className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                kdsFilter === 'kitchen_1' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold  ${
+                kdsFilter === 'kitchen_1' ? 'bg-amber-600 text-white ' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Flame className="w-3.5 h-3.5" />
@@ -174,8 +172,8 @@ export const OrdersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setKdsFilter('kitchen_2')}
-              className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                kdsFilter === 'kitchen_2' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+              className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs font-bold  ${
+                kdsFilter === 'kitchen_2' ? 'bg-cyan-600 text-white ' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Coffee className="w-3.5 h-3.5" />
@@ -205,7 +203,7 @@ export const OrdersPage: React.FC = () => {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between overflow-hidden"
+                    className="bg-white rounded-xl border border-slate-200  flex flex-col justify-between overflow-hidden"
                   >
                     {/* Ticket Header */}
                     <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
@@ -266,10 +264,9 @@ export const OrdersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          sound.playTap();
                           setKotOrder(order);
                         }}
-                        className="py-2.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 transition-colors"
+                        className="py-2.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 "
                       >
                         Reprint KOT
                       </button>
@@ -292,7 +289,7 @@ export const OrdersPage: React.FC = () => {
         /* VIEW MODE 2: TABLE VIEW */
         <div className="space-y-4">
           {/* Filter and Search Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80  flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="relative w-full md:w-80">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
@@ -317,9 +314,9 @@ export const OrdersPage: React.FC = () => {
                 <button
                   key={st.id}
                   onClick={() => setSelectedStatus(st.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap  ${
                     selectedStatus === st.id
-                      ? 'bg-slate-900 text-white shadow-xs'
+                      ? 'bg-slate-900 text-white '
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -330,7 +327,7 @@ export const OrdersPage: React.FC = () => {
           </div>
 
           {/* Orders Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200  overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
@@ -354,7 +351,7 @@ export const OrdersPage: React.FC = () => {
                     </tr>
                   ) : (
                     filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={order.id} className="hover:bg-slate-50/80 ">
                         <td className="py-3 px-4 font-bold text-slate-900">
                           <div>{order.orderNumber}</div>
                           <span className="text-[10px] text-slate-400 font-normal">
@@ -421,10 +418,9 @@ export const OrdersPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  sound.playSuccess();
                                   setSearchParams({ view: 'kds' });
                                 }}
-                                className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-colors"
+                                className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg "
                                 title="Open kitchen display"
                               >
                                 <CheckCircle className="w-4 h-4" />
@@ -435,10 +431,9 @@ export const OrdersPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  sound.playSuccess();
                                   updateOrderStatus(order.id, 'completed');
                                 }}
-                                className="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-colors"
+                                className="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg "
                                 title="Mark Order as Completed & Delivered"
                               >
                                 <CheckCircle className="w-4 h-4" />
@@ -448,10 +443,9 @@ export const OrdersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => {
-                                sound.playTap();
                                 setReceiptOrder(order);
                               }}
-                              className="p-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                              className="p-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg "
                               title="View & Print Customer Bill"
                             >
                               <Printer className="w-4 h-4" />
@@ -460,10 +454,9 @@ export const OrdersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => {
-                                sound.playTap();
                                 setKotOrder(order);
                               }}
-                              className="p-1.5 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
+                              className="p-1.5 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-lg "
                               title="Reprint Kitchen Order Ticket (KOT)"
                             >
                               <ChefHat className="w-4 h-4" />
@@ -473,7 +466,7 @@ export const OrdersPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setCancelTargetOrder(order)}
-                                className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg transition-colors"
+                                className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg "
                                 title="Void / Cancel Order"
                               >
                                 <XCircle className="w-4 h-4" />

@@ -1,3 +1,4 @@
+import { useMinuteClock } from '../utils/useMinuteClock';
 import { isPaidSale } from '../utils/billing';
 import React, { useMemo, useState } from 'react';
 import { usePos } from '../context/PosContext';
@@ -20,7 +21,8 @@ import {
 } from 'lucide-react';
 
 export const ReportsPage: React.FC = () => {
-  const { orders, categories, addNotification, currentTime } = usePos();
+  const currentTime = useMinuteClock();
+  const { orders, categories, addNotification } = usePos();
 
   const [dateRange, setDateRange] = useState<'today' | 'yesterday' | 'weekly' | 'monthly' | 'yearly' | 'custom'>('today');
   const localDate = (date: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Colombo' }).format(date);
@@ -171,7 +173,7 @@ export const ReportsPage: React.FC = () => {
 
         {/* Date Filter Buttons & Export Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-white p-1 rounded-2xl border border-slate-200/90 shadow-xs flex items-center space-x-1">
+          <div className="bg-white p-1 rounded-2xl border border-slate-200/90  flex items-center space-x-1">
             {[
               { id: 'today', label: 'Today' },
               { id: 'yesterday', label: 'Yesterday' },
@@ -183,9 +185,9 @@ export const ReportsPage: React.FC = () => {
               <button
                 key={p.id}
                 onClick={() => setDateRange(p.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold  ${
                   dateRange === p.id
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white '
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
@@ -197,7 +199,7 @@ export const ReportsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportExcel}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs  "
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>Excel Export</span>
@@ -206,7 +208,7 @@ export const ReportsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPdf}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs  "
           >
             <Download className="w-4 h-4" />
             <span>PDF Export</span>
@@ -216,7 +218,7 @@ export const ReportsPage: React.FC = () => {
 
       {/* Custom Date Range Picker */}
       {dateRange === 'custom' && (
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-3 text-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200  flex items-center space-x-3 text-xs">
           <Calendar className="w-4 h-4 text-blue-600" />
           <span className="font-bold text-slate-700">From:</span>
           <input
@@ -238,7 +240,7 @@ export const ReportsPage: React.FC = () => {
       {/* 2. Top Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Revenue */}
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5 rounded-3xl shadow-lg relative overflow-hidden">
+        <div className="bg-blue-700 text-white p-5 rounded-3xl  relative overflow-hidden">
           <div className="flex items-center justify-between text-blue-100">
             <span className="text-xs font-bold uppercase tracking-wider">Total Gross Revenue</span>
             <DollarSign className="w-5 h-5 text-blue-200" />
@@ -253,7 +255,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         {/* Total Orders */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/90  flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-bold uppercase tracking-wider">Total Orders</span>
             <ShoppingBag className="w-5 h-5 text-indigo-600" />
@@ -267,7 +269,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         {/* Average Order Value (AOV) */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/90  flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-bold uppercase tracking-wider">Avg Order Value (AOV)</span>
             <TrendingUp className="w-5 h-5 text-emerald-600" />
@@ -281,7 +283,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         {/* Cancelled Orders */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/90  flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-bold uppercase tracking-wider text-rose-600">
               Cancelled / Voided
@@ -302,7 +304,7 @@ export const ReportsPage: React.FC = () => {
       {/* 3. Charts Section: Hourly Peak Sales & Category Share */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Hourly Sales Chart */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
+        <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/90 ">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <h4 className="font-bold text-sm text-slate-900">Peak Hours & Sales Trend</h4>
@@ -320,14 +322,14 @@ export const ReportsPage: React.FC = () => {
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center group relative">
                   {/* Tooltip on hover */}
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded-md pointer-events-none whitespace-nowrap z-10">
+                  <div className="opacity-0 group-hover:opacity-100  absolute -top-8 bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded-md pointer-events-none whitespace-nowrap z-10">
                     Rs. {Math.round(d.sales).toLocaleString()}
                   </div>
 
                   <div className="w-full bg-slate-100 rounded-t-lg h-full flex items-end">
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className="w-full bg-gradient-to-t from-blue-700 to-blue-500 rounded-t-lg group-hover:from-blue-600 group-hover:to-indigo-400 transition-all shadow-xs"
+                      className="w-full bg-blue-600 rounded-t-lg   "
                     />
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 mt-2 text-center">
@@ -342,7 +344,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         {/* Category Performance Breakdown */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/90  flex flex-col justify-between">
           <div>
             <div className="pb-4 border-b border-slate-100">
               <h4 className="font-bold text-sm text-slate-900">Category Share (%)</h4>
@@ -404,7 +406,7 @@ export const ReportsPage: React.FC = () => {
       </div>
 
       {/* 4. Best Selling Items Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200  overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Award className="w-5 h-5 text-amber-500" />
@@ -434,7 +436,7 @@ export const ReportsPage: React.FC = () => {
                 const sharePct = itemSales ? Math.round((itemRevenue / itemSales) * 100) : 0;
 
                 return (
-                  <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                  <tr key={idx} className="hover:bg-slate-50 ">
                     <td className="py-3.5 px-4 font-bold text-slate-900">
                       <span
                         className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black ${

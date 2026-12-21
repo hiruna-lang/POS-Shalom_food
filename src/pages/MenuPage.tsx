@@ -258,7 +258,7 @@ export const MenuPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openCategoryModal()}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-xs transition-colors"
+            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs  "
           >
             <FolderPlus className="w-4 h-4 text-blue-600" />
             <span>New Category</span>
@@ -266,7 +266,7 @@ export const MenuPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openItemModal()}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all"
+            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs   "
           >
             <Plus className="w-4 h-4" />
             <span>Add Menu Item</span>
@@ -276,23 +276,23 @@ export const MenuPage: React.FC = () => {
 
       {/* 2. Overview Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 ">
           <span className="text-[11px] font-bold uppercase text-slate-400">Total Dishes</span>
           <div className="text-xl font-black text-slate-900 mt-1">{totalItemsCount}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 ">
           <span className="text-[11px] font-bold uppercase text-emerald-600">Available</span>
           <div className="text-xl font-black text-emerald-600 mt-1">{availableItemsCount}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 ">
           <span className="text-[11px] font-bold uppercase text-slate-500">Hidden from Menu</span>
           <div className="text-xl font-black text-slate-600 mt-1">{hiddenItemsCount}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 ">
           <span className="text-[11px] font-bold uppercase text-rose-600">Unavailable / Out</span>
           <div className="text-xl font-black text-rose-600 mt-1">{unavailableItemsCount}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 ">
           <span className="text-[11px] font-bold uppercase text-indigo-600">Total Categories</span>
           <div className="text-xl font-black text-indigo-600 mt-1">{totalCategoriesCount}</div>
         </div>
@@ -302,7 +302,7 @@ export const MenuPage: React.FC = () => {
       <div className="flex border-b border-slate-200">
         <button
           onClick={() => setActiveTab('items')}
-          className={`py-3 px-6 font-bold text-sm border-b-2 transition-all flex items-center space-x-2 ${
+          className={`py-3 px-6 font-bold text-sm border-b-2  flex items-center space-x-2 ${
             activeTab === 'items'
               ? 'border-blue-600 text-blue-600'
               : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -313,7 +313,7 @@ export const MenuPage: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('categories')}
-          className={`py-3 px-6 font-bold text-sm border-b-2 transition-all flex items-center space-x-2 ${
+          className={`py-3 px-6 font-bold text-sm border-b-2  flex items-center space-x-2 ${
             activeTab === 'categories'
               ? 'border-blue-600 text-blue-600'
               : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -328,7 +328,7 @@ export const MenuPage: React.FC = () => {
       {activeTab === 'items' && (
         <div className="space-y-4">
           {/* Search & Category Filter Controls */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/80  flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="relative w-full md:w-80">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
@@ -389,7 +389,7 @@ export const MenuPage: React.FC = () => {
                 </article>
               ))}
             </div>
-          ) : <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          ) : <div className="bg-white rounded-xl border border-slate-200  overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
@@ -415,7 +415,7 @@ export const MenuPage: React.FC = () => {
                     filteredItems.map((item) => {
                       const cat = categories.find((c) => c.id === item.categoryId);
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={item.id} className="hover:bg-slate-50/80 ">
                           <td className="py-3 px-4">
                             <div className="flex items-center space-x-3">
                               <img
@@ -470,7 +470,7 @@ export const MenuPage: React.FC = () => {
                                   : 'bg-cyan-100 text-cyan-800'
                               }`}
                             >
-                              {item.kitchen === 'kitchen_1' ? 'Kitchen 1 (Hot)' : 'Kitchen 2 (Bar)'}
+                              {item.kitchen === 'kitchen_1' ? 'Kitchen 1 (Kottu / Rice)' : 'Kitchen 2 (Hoppers / Rolls)'}
                             </span>
                           </td>
 
@@ -520,7 +520,7 @@ export const MenuPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => toggleHideMenuItem(item.id)}
-                                className={`p-1.5 rounded-lg transition-colors ${
+                                className={`p-1.5 rounded-lg  ${
                                   item.isHidden
                                     ? 'bg-slate-200 text-slate-700 hover:bg-slate-300'
                                     : 'bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200'
@@ -534,7 +534,7 @@ export const MenuPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openItemModal(item)}
-                                className="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                                className="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg "
                                 title="Edit item and prices"
                                 aria-label={`Edit prices for ${item.name}`}
                               >
@@ -545,7 +545,7 @@ export const MenuPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setDeleteTargetItem(item)}
-                                className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg transition-colors"
+                                className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg "
                                 title="Delete Item"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -572,7 +572,7 @@ export const MenuPage: React.FC = () => {
               return (
                 <div
                   key={cat.id}
-                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between"
+                  className="bg-white p-5 rounded-2xl border border-slate-200  flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-start justify-between">
@@ -605,7 +605,7 @@ export const MenuPage: React.FC = () => {
                       <div className="flex justify-between">
                         <span>Default Kitchen:</span>
                         <span className="font-bold text-amber-700">
-                          {cat.kitchenDefault === 'kitchen_1' ? 'Kitchen 1 (Hot)' : 'Kitchen 2 (Bar)'}
+                          {cat.kitchenDefault === 'kitchen_1' ? 'Kitchen 1 (Kottu / Rice)' : 'Kitchen 2 (Hoppers / Rolls)'}
                         </span>
                       </div>
                     </div>
@@ -615,14 +615,14 @@ export const MenuPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openCategoryModal(cat)}
-                      className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-bold transition-colors"
+                      className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-bold "
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTargetCategory(cat)}
-                      className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold transition-colors"
+                      className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold "
                     >
                       Delete
                     </button>
@@ -801,7 +801,7 @@ export const MenuPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
             >
               {editingItem ? 'Save changes' : 'Create menu item'}
             </button>
@@ -875,7 +875,7 @@ export const MenuPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md"
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl "
             >
               Save Category
             </button>
